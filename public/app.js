@@ -80,6 +80,14 @@ function showPrices(){
   return rows?'<div><h3>'+headings[k]+'</h3>'+rows+'</div>':'';
  }).join('');
 }
+const filters=$$('.filters button');
+const heroTypes=[3,1,3,2,3,2,2,1];
+let kind=0;
+filters.forEach((button,i)=>button.onclick=()=>{
+ kind=i;
+ render();
+});
+$('#respond').href=link('Хочу оставить отзыв о нашем празднике. ',true);
 function render(){
  const query=search.value.trim(), keys=norm(query).split(' ');
  const showList=category===4&&!query;
@@ -93,6 +101,9 @@ function render(){
  $('#items').hidden=showList;
  $('.custom').hidden=showList||(!query&&category!==1);
  if(showList)showPrices();
+ $('.filters').hidden=category!==1||!!query;
+ $('#selection h2').hidden=!$('.filters').hidden;
+ filters.forEach((el,i)=>el.setAttribute('aria-pressed',i===kind));
  $('#selection').hidden=showList;
  $('#selection h2').textContent=query?'Поиск':headings[category-1];
  $('.banner h1').innerHTML=['Кого позовём<br>на <em>праздник?</em>','Выберите<br><em>шоу</em>','Украсьте<br><em>праздник</em>','Сколько стоит<br><em>праздник?</em>'][category-1];
@@ -100,6 +111,7 @@ function render(){
  items.forEach((it,id)=>{
   const group=groups.findIndex(g=>g.includes(it))+1;
   if(!query&&group!==category)return;
+  if(!query&&category===1&&kind&&heroTypes[id]!==kind)return;
   const terms=norm([it[0],aliases[id],it[4],['','герой герои аниматоры','шоу','декор оформление'][group]].join(' '));
   if(!keys.every(k=>terms.includes(k)))return;
   const price=rate(id);
@@ -184,8 +196,8 @@ tabs.forEach((b,i)=>{
  b.onclick=()=>{
   const next='#'+routes[i];
   if(location.hash!==next){try{history.pushState(null,'',next)}catch{location.hash=next}}
-  category=i+1;search.value='';render();
-  if($('.tools').getBoundingClientRect().top<0)$('#catalog').scrollIntoView({behavior:'instant'});
+  category=i+1;kind=0;search.value='';render();
+  if($('.tools').getBoundingClientRect().top<$('header').offsetHeight)$('#catalog').scrollIntoView({behavior:'instant'});
  };
  b.onkeydown=e=>{
   const j={ArrowRight:(i+1)%4,ArrowLeft:(i+3)%4,Home:0,End:3}[e.key];
@@ -201,7 +213,12 @@ $('#variant form').onsubmit=e=>{
 };
 $('.cart').onclick=()=>{basket.showModal();$('.body').scrollTop=0};
 $('.clear').onclick=()=>{cart.clear();custom.clear();update()};
-$('.back').onclick=()=>{basket.close();$('#catalog').scrollIntoView()};
+$('.back').onclick=()=>{
+ basket.close();
+ if($('[data-page="catalog"]').hidden){location.hash='catalog';return}
+ if(category===4)tabs[0].click();
+ $('#catalog').scrollIntoView({behavior:'instant'})
+};
 date.oninput=note.oninput=draft;
 $$('.bottom a').forEach(a=>a.onclick=e=>{if(!date.reportValidity())e.preventDefault()});
 $('.copy').onclick=async()=>{try{await navigator.clipboard.writeText($('#message').textContent);$('.copy').textContent='Скопировано'}catch{
@@ -222,10 +239,32 @@ $$('dialog').forEach(d=>{
  d.onclick=e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}}
 });
 
+
+const sections={about:'about',photos:'about',reviews:'reviews',contacts:'contacts',faq:'contacts'};
 function route(){
- const i=routes.indexOf(location.hash.slice(1));
- if(i<0&&location.hash)return;
- category=i<0?1:i+1;search.value='';render()
+ const key=location.hash.slice(1), i=routes.indexOf(key);
+ const page=Object.hasOwn(sections,key)?sections[key]:'catalog';
+ $$('[data-page]').forEach(el=>el.hidden=el.dataset.page!==page);
+ $$('nav a').forEach(el=>{
+  if(el.hash==='#'+page)el.setAttribute('aria-current','page');
+  else el.removeAttribute('aria-current')
+ });
+ if(i>=0||!key){
+  category=i<0?1:i+1;kind=0;search.value='';
+ }
+ render();
+ document.title=({about:'О нас',reviews:'Отзывы',contacts:'Контакты'}[page]||headings[category-1])+' · BabySmile — Грозный';
+ if(['photos','faq'].includes(key))document.getElementById(key).scrollIntoView({behavior:'instant'});
+ else window.scrollTo({top:0,behavior:'instant'});
 }
+document.addEventListener('click',e=>{
+ const a=e.target.closest('a[href^="#"]');
+ if(!a||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+ e.preventDefault();
+ if(location.hash!==a.hash){
+  try{history.pushState(null,'',a.hash||'#')}catch{location.hash=a.hash}
+ }
+ route();
+});
 window.addEventListener('hashchange',route);
-if(routes.includes(location.hash.slice(1)))route();else render();
+route();

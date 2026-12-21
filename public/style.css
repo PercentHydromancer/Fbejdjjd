@@ -304,3 +304,65 @@ body{background:#fff;--purple:#5636ce;--ink:#241c3e}
  .pictures .mainpic{object-position:50% 24%}
  .card .visual{aspect-ratio:1.52}
 }
+
+/* Primary navigation */
+header{position:sticky;top:0;background:#fff;z-index:6;box-shadow:0 1px 0 #25174b0c}
+html{scroll-padding-top:92px;scroll-behavior:auto}
+nav{display:flex;gap:6px}
+nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:16px}
+nav a[aria-current]{background:#f0ebff;color:#5636ce}
+main{padding-top:10px}
+.filters{display:flex;gap:10px;align-items:center;margin:0 0 17px}
+.filters button{padding:10px 18px;border:1px solid #e4dff0;border-radius:30px;font-size:15px;line-height:1.25}
+.filters button:hover{border-color:#5636ce}
+.filters [aria-pressed=true]{color:white;background:#241c3e;border-color:#241c3e}
+#contacts{margin-top:15px}
+.story,.feedback{display:grid;grid-template-columns:1fr 40%;align-items:center;gap:5%;background:#f2edff;padding:4.5%;border-radius:32px;margin-top:10px}
+.story h1,.feedback h1{font-size:clamp(36px,4.35vw,60px);margin:14px 0 24px}
+.story p,.invitation p{font-size:clamp(17px,1.43vw,21px);line-height:1.5;margin-top:12px}
+.story img,.feedback img{display:block;width:100%;height:clamp(320px,34vw,460px);object-fit:cover;object-position:50% 37%;border-radius:24px}
+.place{font-weight:900;color:#5131b4}
+.quick,.invitation{display:flex;align-items:center;gap:22px;flex-wrap:wrap;margin-top:26px}
+.feedback{background:#fff0bd;grid-template-columns:1fr 33%}
+.feedback img{height:clamp(330px,32vw,410px);object-position:center 52%}
+figure,blockquote{margin:0}
+blockquote{font:900 clamp(22px,2.2vw,32px)/1.38 N;letter-spacing:-.025em;overflow-wrap:anywhere}
+figcaption{margin-top:20px}
+.invitation{justify-content:space-between;padding:0 3%}
+.invitation h2{font-size:clamp(23px,2.4vw,34px)}
+.invitation p{margin-top:6px}
+#respond{background:#08764a}
+@media(max-width:960px){nav a{padding:0 10px;font-size:15px}.story,.feedback{padding:4%;gap:4%}}
+@media(max-width:800px){
+ html{scroll-padding-top:112px}
+ .top{padding:9px 0 0;row-gap:3px}
+ nav{display:flex;order:3;justify-content:space-between;gap:0;width:100%}
+ nav a{border-radius:0;display:flex;padding:0 4px;min-height:40px;font-size:15px;justify-content:center;border-bottom:3px solid transparent}
+ nav a[aria-current]{background:transparent;border-color:#5636ce}
+ .filters{gap:5px;margin-bottom:13px;justify-content:space-between}
+ .filters button{font-size:clamp(12px,3.38vw,15px);padding:10px 5px;flex:auto}
+ .story,.feedback{display:flex;flex-direction:column;padding:21px;border-radius:22px;gap:20px;margin-top:2px}
+ .story img,.feedback img{height:min(64vw,340px);object-position:center 42%;border-radius:17px}
+ .feedback img{object-position:center 54%}
+ .story h1,.feedback h1{margin:10px 0 15px;font-size:clamp(27px,7.7vw,44px)}
+ .quick{gap:14px;margin-top:16px}
+ .quick .btn{font-size:15px;padding:14px 17px}
+ .story p,.invitation p{font-size:16px}
+ blockquote{font-size:20px}
+ .invitation{gap:14px;padding:0 12px}
+ #contacts{margin-top:2px}
+}
+@media(max-width:360px){
+ nav a{font-size:14px}
+ .filters{gap:3px}.filters button{padding:10px 3px;font-size:11.5px}
+}
+#selection .filters{margin:0}
+@media(max-width:800px){
+ #selection .filters{flex:1}
+ #selection:has(.filters:not([hidden])) .catalogLink{display:none}
+ .story img{object-position:center 31%}
+}
+@media(min-width:1001px){
+ .pictures .mainpic{object-position:50% 19%}
+ #selection{margin:12px 0 16px}
+}
