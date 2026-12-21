@@ -66,12 +66,19 @@ function timeButton(id){
 function norm(s){return s.toLowerCase().replaceAll('ё','е').replace(/[^а-яa-z0-9]+/gi,' ').trim()}
 const tabs=$$('.tabs button');
 const priceLink=id=>link('Подскажите, пожалуйста, стоимость и что входит в программу. Мой выбор — '+label(id)+'.',true);
-$('.quote').href=link('Пришлите, пожалуйста, актуальный прайс на аниматоров, шоу и оформление.',true);
+const routes=['animators','shows','decor','prices'];
+const headings=['Аниматоры','Шоу','Оформление','Цены'];
+const catalogUrl=mobile?'https://wa.me/c/79389093343':'https://web.whatsapp.com/catalog/79389093343';
+$$('.catalogLink').forEach(a=>a.href=catalogUrl);
 function showPrices(){
- $('.listing').innerHTML=groups.map((g,k)=>'<div><h3>'+['Герои','Шоу','Оформление'][k]+'</h3>'+g.map(item=>{
- const id=items.indexOf(item),cost=rate(id);
- return '<div class="rateRow"><b>'+title(id)+'</b>'+timeButton(id)+'<a href="'+priceLink(id)+'">'+(cost===null?'Уточнить':money(cost))+icon('arrow')+'</a></div>'
- }).join('')+'</div>').join('')
+ $('.listing').innerHTML=groups.map((g,k)=>{
+  const rows=g.map(item=>{
+   const id=items.indexOf(item),cost=rate(id);
+   if(cost===null)return '';
+   return '<div class="rateRow"><b>'+title(id)+'</b>'+timeButton(id)+'<strong>'+money(cost)+'</strong></div>'
+  }).join('');
+  return rows?'<div><h3>'+headings[k]+'</h3>'+rows+'</div>':'';
+ }).join('');
 }
 function render(){
  const query=search.value.trim(), keys=norm(query).split(' ');
@@ -86,6 +93,9 @@ function render(){
  $('#items').hidden=showList;
  $('.custom').hidden=showList||(!query&&category!==1);
  if(showList)showPrices();
+ $('#selection').hidden=showList;
+ $('#selection h2').textContent=query?'Поиск':headings[category-1];
+ $('.banner h1').innerHTML=['Кого позовём<br>на <em>праздник?</em>','Выберите<br><em>шоу</em>','Украсьте<br><em>праздник</em>','Сколько стоит<br><em>праздник?</em>'][category-1];
  const html=[];
  items.forEach((it,id)=>{
   const group=groups.findIndex(g=>g.includes(it))+1;
@@ -94,7 +104,7 @@ function render(){
   if(!keys.every(k=>terms.includes(k)))return;
   const price=rate(id);
   html.push('<article class="card" data-id="'+id+'">'+visual(it)+'<h3>'+it[0]+'</h3>'+(it[4]?'<p>'+it[4]+'</p>':'')+
-   '<div class="options">'+timeButton(id)+(price===null?'<a class="price" aria-label="Узнать цену — '+it[0]+'" href="'+priceLink(id)+'">Цена'+icon('arrow')+'</a>':'<strong>'+money(price)+'</strong>')+'</div>'+
+   '<div class="options">'+timeButton(id)+(price===null?(timeOf(id)?'':'<a class="price" href="'+priceLink(id)+'">Узнать цену'+icon('arrow')+'</a>'):'<strong>'+money(price)+'</strong>')+'</div>'+
    '<button class="add" data-add="'+id+'"></button></article>');
  });
  $('#results').textContent=query?(html.length?'Поиск по всем разделам · '+html.length:'Ничего не нашли. Добавьте свой вариант.'):'';
@@ -171,7 +181,12 @@ $('.times').onclick=e=>{
  target?.focus({preventScroll:true})
 };
 tabs.forEach((b,i)=>{
- b.onclick=()=>{category=i+1;search.value='';render()};
+ b.onclick=()=>{
+  const next='#'+routes[i];
+  if(location.hash!==next){try{history.pushState(null,'',next)}catch{location.hash=next}}
+  category=i+1;search.value='';render();
+  if($('.tools').getBoundingClientRect().top<0)$('#catalog').scrollIntoView({behavior:'instant'});
+ };
  b.onkeydown=e=>{
   const j={ArrowRight:(i+1)%4,ArrowLeft:(i+3)%4,Home:0,End:3}[e.key];
   if(j!==undefined){e.preventDefault();tabs[j].click();tabs[j].focus()}
@@ -182,11 +197,11 @@ $('.new').onclick=()=>{$('#variant input').value=search.value.trim();$('#variant
 let nextId=100;
 $('#variant form').onsubmit=e=>{
  e.preventDefault();const name=$('#variant input').value.trim();if(!name)return;
- const id=nextId++;custom.set(id,name);cart.add(id);$('#variant').close();search.value='';category=1;render();basket.showModal()
+ const id=nextId++;custom.set(id,name);cart.add(id);$('#variant').close();search.value='';render();basket.showModal()
 };
 $('.cart').onclick=()=>{basket.showModal();$('.body').scrollTop=0};
 $('.clear').onclick=()=>{cart.clear();custom.clear();update()};
-$('.back').onclick=()=>{basket.close();category=1;search.value='';render();$('#catalog').scrollIntoView()};
+$('.back').onclick=()=>{basket.close();$('#catalog').scrollIntoView()};
 date.oninput=note.oninput=draft;
 $$('.bottom a').forEach(a=>a.onclick=e=>{if(!date.reportValidity())e.preventDefault()});
 $('.copy').onclick=async()=>{try{await navigator.clipboard.writeText($('#message').textContent);$('.copy').textContent='Скопировано'}catch{
@@ -206,4 +221,11 @@ $$('dialog').forEach(d=>{
  d.querySelector('.close').onclick=()=>d.close();
  d.onclick=e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}}
 });
-render();
+
+function route(){
+ const i=routes.indexOf(location.hash.slice(1));
+ if(i<0&&location.hash)return;
+ category=i<0?1:i+1;search.value='';render()
+}
+window.addEventListener('hashchange',route);
+if(routes.includes(location.hash.slice(1)))route();else render();
