@@ -37,14 +37,17 @@ function link(text,greet=false,backup=false){
  return (backup?'https://wa.me/79389093343?text=':(mobile?'whatsapp://send?':'https://web.whatsapp.com/send?')+'phone=79389093343&text=')+encoded
 }
 const items=groups.flat(), basket=$('#basket'),view=$('#view'), date=$('input[type=date]'),note=$('textarea'),search=$('input[type=search]');
-let category=0, photoIndex=0,editing;
+let category=1, photoIndex=0,editing;
 const cart=new Set(), lengths={},custom=new Map(), defaultTime=1;
 const rates={}; // Ruble prices keyed by item name, then by the selected duration. Missing values require a quote.
 const aliases=['unicorn пони единорожка','stitch стичь','бегемот гиппопотам','batman бетмен бэтмэн','фея радуга','hulk халк','паук спайдермен spider man спайдер мен','lilo','tesla тесла молнии','опыты химия научное','цирк','фокусник магия','шары шарики оформление','декор оформление','под ключ организация'];
 const escapeText=str=>str.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const timeOf=id=>id<8||custom.has(id)?times[lengths[id]??defaultTime]:'';
 const title=id=>items[id]?.[0]||custom.get(id);
-const rate=id=>rates[title(id)]?.[timeOf(id)]??null;
+const rate=id=>{
+ const prices=rates[title(id)]??(id<8?rates['Герои']:null);
+ return (typeof prices==='number'?prices:prices?.[timeOf(id)])??null;
+};
 const money=x=>x.toLocaleString('ru-RU')+' ₽';
 const label=id=>title(id)+(timeOf(id)?' — '+timeOf(id):'');
 const today=new Date();
@@ -61,21 +64,40 @@ function timeButton(id){
  return timeOf(id)?'<button class="time" data-time="'+id+'" aria-label="Выбрать время для '+escapeText(title(id))+', '+timeOf(id)+'">'+timeOf(id)+'<svg viewBox="0 0 16 16"><path d="m3 6 5 5 5-5"/></svg></button>':'';
 }
 function norm(s){return s.toLowerCase().replaceAll('ё','е').replace(/[^а-яa-z0-9]+/gi,' ').trim()}
+const tabs=$$('.tabs button');
+const priceLink=id=>link('Подскажите, пожалуйста, стоимость и что входит в программу. Мой выбор — '+label(id)+'.',true);
+$('.quote').href=link('Пришлите, пожалуйста, актуальный прайс на аниматоров, шоу и оформление.',true);
+function showPrices(){
+ $('.listing').innerHTML=groups.map((g,k)=>'<div><h3>'+['Герои','Шоу','Оформление'][k]+'</h3>'+g.map(item=>{
+ const id=items.indexOf(item),cost=rate(id);
+ return '<div class="rateRow"><b>'+title(id)+'</b>'+timeButton(id)+'<a href="'+priceLink(id)+'">'+(cost===null?'Уточнить':money(cost))+icon('arrow')+'</a></div>'
+ }).join('')+'</div>').join('')
+}
 function render(){
- const keys=norm(search.value).split(' ');
- $$('.tabs button').forEach((el,i)=>el.setAttribute('aria-pressed',category===i));
+ const query=search.value.trim(), keys=norm(query).split(' ');
+ const showList=category===4&&!query;
+ tabs.forEach((el,i)=>{
+  const active=i+1===category;
+  el.id='t'+i;el.setAttribute('aria-selected',active);el.setAttribute('aria-controls','panel');
+  el.tabIndex=active?0:-1;
+ });
+ $('#panel').setAttribute('aria-labelledby','t'+(category-1));
+ $('#rates').hidden=!showList;
+ $('#items').hidden=showList;
+ $('.custom').hidden=showList||(!query&&category!==1);
+ if(showList)showPrices();
  const html=[];
  items.forEach((it,id)=>{
   const group=groups.findIndex(g=>g.includes(it))+1;
-  if(category&&group!==category)return;
-  const terms=norm([it[0],aliases[id],it[4],['','герой герои аниматоры','шоу','декор'][group]].join(' '));
+  if(!query&&group!==category)return;
+  const terms=norm([it[0],aliases[id],it[4],['','герой герои аниматоры','шоу','декор оформление'][group]].join(' '));
   if(!keys.every(k=>terms.includes(k)))return;
   const price=rate(id);
   html.push('<article class="card" data-id="'+id+'">'+visual(it)+'<h3>'+it[0]+'</h3>'+(it[4]?'<p>'+it[4]+'</p>':'')+
-   '<a class="price" href="'+link('Сколько стоит '+label(id)+'? Подскажите, пожалуйста, что входит в цену.',true)+'">'+(price===null?'Узнать цену':money(price))+icon('arrow')+'</a>'+
-   '<div class="cardrow">'+timeButton(id)+'<button class="add" data-add="'+id+'"></button></div></article>');
+   '<div class="options">'+timeButton(id)+(price===null?'<a class="price" aria-label="Узнать цену — '+it[0]+'" href="'+priceLink(id)+'">Цена'+icon('arrow')+'</a>':'<strong>'+money(price)+'</strong>')+'</div>'+
+   '<button class="add" data-add="'+id+'"></button></article>');
  });
- $('#results').textContent=search.value.trim()?(html.length?'Найдено в каталоге · '+html.length:'По этому запросу ничего нет. Можно добавить свой вариант.'):'';
+ $('#results').textContent=query?(html.length?'Поиск по всем разделам · '+html.length:'Ничего не нашли. Добавьте свой вариант.'):'';
  $('#items').innerHTML=html.join('');
  update();
 }
@@ -94,9 +116,12 @@ function update(){
 }
 function draft(){
  const list=[...cart],known=list.length&&list.every(id=>rate(id)!==null);
+ const total=list.reduce((s,i)=>s+(rate(i)||0),0);
+ $('#summary').textContent=known?money(total):'Открыть';
+ $('.amount').textContent=known?'Итого '+money(total):total?'Учтено '+money(total)+' · остальные цены по запросу':'';
  const msg=['Здравствуйте, BabySmile! Хочу организовать детский праздник.',...list.map(id=>'• '+label(id)+(rate(id)===null?' — уточните цену': ' — '+money(rate(id)))),
  date.value&&date.validity.valid&&'Дата — '+date.value.split('-').reverse().join('.'),note.value.trim(),
- known?'Проверьте, пожалуйста, итоговую сумму '+money(list.reduce((s,i)=>s+rate(i),0))+'.':list.length?'Подскажите, пожалуйста, стоимость каждой позиции и общую сумму.':'Помогите подобрать программу и узнать стоимость.',
+ known?'Проверьте, пожалуйста, итоговую сумму '+money(total)+'.':list.length?'Подскажите, пожалуйста, стоимость каждой позиции и общую сумму.':'Помогите подобрать программу и узнать стоимость.',
  date.value&&date.validity.valid&&'Свободна ли эта дата?'].filter(Boolean).join('\n');
  $('#message').textContent=msg;
  $$('.send').forEach(a=>a.href=link(msg));
@@ -142,20 +167,26 @@ $('.times').onclick=e=>{
  const b=e.target.closest('[data-index]');if(!b)return;
  lengths[editing]=+b.dataset.index;
  $('#duration').close();render();
- const target=$(basket.open?'.entry [data-time="'+editing+'"]':'.card [data-time="'+editing+'"]');
+ const target=document.querySelector((basket.open?'.entry ':category===4&&!search.value.trim()?'.rateRow ':'.card ')+'[data-time="'+editing+'"]');
  target?.focus({preventScroll:true})
 };
-$$('.tabs button').forEach((b,i)=>b.onclick=()=>{category=i;search.value='';render()});
-search.oninput=()=>{category=0;render()};
+tabs.forEach((b,i)=>{
+ b.onclick=()=>{category=i+1;search.value='';render()};
+ b.onkeydown=e=>{
+  const j={ArrowRight:(i+1)%4,ArrowLeft:(i+3)%4,Home:0,End:3}[e.key];
+  if(j!==undefined){e.preventDefault();tabs[j].click();tabs[j].focus()}
+ }
+});
+search.oninput=render;
 $('.new').onclick=()=>{$('#variant input').value=search.value.trim();$('#variant').showModal();$('#variant input').focus()};
 let nextId=100;
 $('#variant form').onsubmit=e=>{
  e.preventDefault();const name=$('#variant input').value.trim();if(!name)return;
- const id=nextId++;custom.set(id,name);cart.add(id);$('#variant').close();search.value='';category=0;render();basket.showModal()
+ const id=nextId++;custom.set(id,name);cart.add(id);$('#variant').close();search.value='';category=1;render();basket.showModal()
 };
 $('.cart').onclick=()=>{basket.showModal();$('.body').scrollTop=0};
 $('.clear').onclick=()=>{cart.clear();custom.clear();update()};
-$('.back').onclick=()=>{basket.close();category=0;search.value='';render();$('#catalog').scrollIntoView()};
+$('.back').onclick=()=>{basket.close();category=1;search.value='';render();$('#catalog').scrollIntoView()};
 date.oninput=note.oninput=draft;
 $$('.bottom a').forEach(a=>a.onclick=e=>{if(!date.reportValidity())e.preventDefault()});
 $('.copy').onclick=async()=>{try{await navigator.clipboard.writeText($('#message').textContent);$('.copy').textContent='Скопировано'}catch{
