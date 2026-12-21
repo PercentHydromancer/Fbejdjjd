@@ -34,8 +34,17 @@ function visual([name,p,size,pos]){
 const mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function link(text,greet=false,backup=false){
  const encoded=encodeURIComponent((greet?'Здравствуйте, BabySmile! ':'')+text);
- return (backup?'https://wa.me/79389093343?text=':(mobile?'whatsapp://send?':'https://web.whatsapp.com/send?')+'phone=79389093343&text=')+encoded
+ const endpoint=backup?'https://web.whatsapp.com/send':'whatsapp://send';
+ return endpoint+'?phone=79389093343&text='+encoded;
 }
+const webOption=$('.fallback');
+webOption.textContent='Открыть в WhatsApp Web';
+webOption.target='_blank';
+webOption.rel='noopener noreferrer';
+const webContact=webOption.cloneNode(true);
+webContact.className='more';
+webContact.textContent='WhatsApp Web';
+$('.contactLinks').append(webContact);
 const items=groups.flat(), basket=$('#basket'),view=$('#view'), date=$('input[type=date]'),note=$('textarea'),search=$('input[type=search]');
 let category=1, photoIndex=0,editing;
 const cart=new Set(), lengths={},custom=new Map(), defaultTime=1;
@@ -147,7 +156,7 @@ function draft(){
  date.value&&date.validity.valid&&'Свободна ли эта дата?'].filter(Boolean).join('\n');
  $('#message').textContent=msg;
  $$('.send').forEach(a=>a.href=link(msg));
- $('.fallback').href=link(msg,false,true);
+ webContact.href=webOption.href=link(msg,false,true);
  $('.copy').textContent='Скопировать';
 }
 function fly(b){
