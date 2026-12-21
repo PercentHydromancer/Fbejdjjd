@@ -1,0 +1,178 @@
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const photos=['p0.jpg','p1.jpg','p2.jpg','p3.jpg','p4.jpg','p5.jpg','hippo.jpg'];
+const posts=['DhLaLEANgUn','DgKuoTvso6Q','DfxL_LUMm2S','DfWrNfExj97','DfUvVP4MmC8','DfNEaF8shhB'];
+const titles=['Единорог и фея','Супергерои','Научное шоу','День рождения','Аниматоры с детьми','Тесла-шоу'];
+$$('[data-img]').forEach(el=>el.src=photos[+el.dataset.img]);
+const icons={
+ circus:'<path fill="#ff5771" d="M50 27V8l23 6-20 7v6L93 51 88 88H12L7 51Z"/><path fill="#fff4e6" d="m50 26 26 25-3 37H60l2-37L50 26 38 51l2 37H27l-3-37Z"/><path fill="#532865" d="M50 51Q45 80 31 88H69Q55 80 50 51"/><path stroke="#ffc638" stroke-width="5" d="M6 51H94M8 88H92"/>',
+ magic:'<path fill="#3e3169" d="M19 45H81L73 89H27Z"/><path fill="#fc508d" d="M20 50h60l-3 13H23Z"/><ellipse cx="50" cy="44" rx="44" ry="10" fill="#6553a1"/><ellipse cx="50" cy="44" rx="32" ry="6" fill="#292040"/><path d="m43 46 37-36" stroke="#272044" stroke-width="7"/><path d="m72 18 8-8" stroke="white" stroke-width="7"/><path fill="#ffb420" d="M28 4l4 13 13 4-13 4-4 13-4-13-13-4 13-4Z"/>',
+ package:'<rect x="15" y="36" width="70" height="52" rx="6" fill="#ff759e"/><rect x="9" y="29" width="82" height="19" rx="4" fill="#f83e84"/><path stroke="#ffdd56" stroke-width="8" fill="none" d="M50 88V30C10 29 29-11 50 30 69-11 90 29 50 30"/>'
+};
+const groups=[
+ [
+ ['Единорог',0,'205%','0% 1%'],['Стич',4,'188%','54% 17%'],['Бегемотик',6,'115%','50% 22%'],['Бэтмен',1,'208%','1% 2%'],
+ ['Радужная фея',0,'211%','99% 0%'],['Халк',1,'174%','45% 87%'],['Человек-паук',1,'231%','99% 3%'],['Лило',4,'155%','0% 22%']
+ ],
+ [
+ ['Тесла-шоу',5,'cover','center 25%','Световые эффекты и электрические разряды.'],
+ ['Научное шоу',2,'cover','center 42%','Опыты и превращения с участием детей.'],
+ ['Цирковое шоу','circus','','','Цирковые номера для детского праздника.'],
+ ['Фокусы','magic','','','Выступление фокусника для гостей.']
+ ],
+ [
+ ['Воздушные шары',3,'120%','10% 2%','Выберите цвета и расскажите о теме праздника.'],
+ ['Оформление',3,'cover','50% 48%','Обсудите оформление площадки и праздничного стола.'],
+ ['Праздник под ключ','package','','','Герои, программа и декор в одной теме.']
+ ]
+];
+const times=['30 мин','1 ч','1 ч 30 мин','2 ч','2 ч 30 мин','3 ч'];
+const icon=name=>'<svg aria-hidden="true"><use href="#'+name+'"/></svg>';
+function visual([name,p,size,pos]){
+ if(typeof p==='string')return '<span class="visual art"><svg width="50%" viewBox="0 0 100 100">'+icons[p]+'</svg></span>';
+ return '<span class="visual" style="background-image:url('+photos[p]+');background-size:'+size+';background-position:'+pos+'"></span>';
+}
+const mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function link(text,greet=false,backup=false){
+ const encoded=encodeURIComponent((greet?'Здравствуйте, BabySmile! ':'')+text);
+ return (backup?'https://wa.me/79389093343?text=':(mobile?'whatsapp://send?':'https://web.whatsapp.com/send?')+'phone=79389093343&text=')+encoded
+}
+const items=groups.flat(), basket=$('#basket'),view=$('#view'), date=$('input[type=date]'),note=$('textarea'),search=$('input[type=search]');
+let category=0, photoIndex=0,editing;
+const cart=new Set(), lengths={},custom=new Map(), defaultTime=1;
+const rates={}; // Ruble prices keyed by item name, then by the selected duration. Missing values require a quote.
+const aliases=['unicorn пони единорожка','stitch стичь','бегемот гиппопотам','batman бетмен бэтмэн','фея радуга','hulk халк','паук спайдермен spider man спайдер мен','lilo','tesla тесла молнии','опыты химия научное','цирк','фокусник магия','шары шарики оформление','декор оформление','под ключ организация'];
+const escapeText=str=>str.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const timeOf=id=>id<8||custom.has(id)?times[lengths[id]??defaultTime]:'';
+const title=id=>items[id]?.[0]||custom.get(id);
+const rate=id=>rates[title(id)]?.[timeOf(id)]??null;
+const money=x=>x.toLocaleString('ru-RU')+' ₽';
+const label=id=>title(id)+(timeOf(id)?' — '+timeOf(id):'');
+const today=new Date();
+date.min=new Date(today-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
+try{
+ const saved=JSON.parse(localStorage.getItem('bs-selection-2'));
+ for(const [id,n] of saved||[]){
+  if(!Number.isInteger(id)||!items[id])continue;
+  if(Number.isInteger(n)&&times[n])lengths[id]=n;
+  cart.add(id);
+ }
+}catch{}
+function timeButton(id){
+ return timeOf(id)?'<button class="time" data-time="'+id+'" aria-label="Выбрать время для '+escapeText(title(id))+', '+timeOf(id)+'">'+timeOf(id)+'<svg viewBox="0 0 16 16"><path d="m3 6 5 5 5-5"/></svg></button>':'';
+}
+function norm(s){return s.toLowerCase().replaceAll('ё','е').replace(/[^а-яa-z0-9]+/gi,' ').trim()}
+function render(){
+ const keys=norm(search.value).split(' ');
+ $$('.tabs button').forEach((el,i)=>el.setAttribute('aria-pressed',category===i));
+ const html=[];
+ items.forEach((it,id)=>{
+  const group=groups.findIndex(g=>g.includes(it))+1;
+  if(category&&group!==category)return;
+  const terms=norm([it[0],aliases[id],it[4],['','герой герои аниматоры','шоу','декор'][group]].join(' '));
+  if(!keys.every(k=>terms.includes(k)))return;
+  const price=rate(id);
+  html.push('<article class="card" data-id="'+id+'">'+visual(it)+'<h3>'+it[0]+'</h3>'+(it[4]?'<p>'+it[4]+'</p>':'')+
+   '<a class="price" href="'+link('Сколько стоит '+label(id)+'? Подскажите, пожалуйста, что входит в цену.',true)+'">'+(price===null?'Узнать цену':money(price))+icon('arrow')+'</a>'+
+   '<div class="cardrow">'+timeButton(id)+'<button class="add" data-add="'+id+'"></button></div></article>');
+ });
+ $('#results').textContent=search.value.trim()?(html.length?'Найдено в каталоге · '+html.length:'По этому запросу ничего нет. Можно добавить свой вариант.'):'';
+ $('#items').innerHTML=html.join('');
+ update();
+}
+function update(){
+ $('#count').textContent=cart.size;
+ $$('.add').forEach(b=>{
+  const id=+b.dataset.add, has=cart.has(id);
+  b.innerHTML=has?icon('check')+'В корзине':icon('plus')+'В корзину';
+  b.setAttribute('aria-pressed',has);
+  b.setAttribute('aria-label',(has?'Убрать из корзины — ':'В корзину — ')+title(id));
+ });
+ $('.order').innerHTML=cart.size?[...cart].map(id=>'<div class="entry">'+(items[id]?visual(items[id]):'')+'<div>'+escapeText(title(id))+'<small>'+(rate(id)===null?'Цена по запросу':money(rate(id)))+'</small></div>'+timeButton(id)+'<button class="remove" data-remove="'+id+'" aria-label="Убрать '+escapeText(title(id))+'">'+icon('plus')+'</button></div>').join(''):'<p>Корзина пока пуста. Выберите героя или попросите нас подобрать программу.</p>';
+ $('.clear').hidden=!cart.size;
+ try{localStorage.setItem('bs-selection-2',JSON.stringify([...cart].filter(i=>items[i]).map(i=>[i,lengths[i]])))}catch{}
+ draft()
+}
+function draft(){
+ const list=[...cart],known=list.length&&list.every(id=>rate(id)!==null);
+ const msg=['Здравствуйте, BabySmile! Хочу организовать детский праздник.',...list.map(id=>'• '+label(id)+(rate(id)===null?' — уточните цену': ' — '+money(rate(id)))),
+ date.value&&date.validity.valid&&'Дата — '+date.value.split('-').reverse().join('.'),note.value.trim(),
+ known?'Проверьте, пожалуйста, итоговую сумму '+money(list.reduce((s,i)=>s+rate(i),0))+'.':list.length?'Подскажите, пожалуйста, стоимость каждой позиции и общую сумму.':'Помогите подобрать программу и узнать стоимость.',
+ date.value&&date.validity.valid&&'Свободна ли эта дата?'].filter(Boolean).join('\n');
+ $('#message').textContent=msg;
+ $$('.send').forEach(a=>a.href=link(msg));
+ $('.fallback').href=link(msg,false,true);
+ $('.copy').textContent='Скопировать';
+}
+function fly(b){
+ if(!b.animate||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const a=b.getBoundingClientRect(), z=$('.cartEmoji').getBoundingClientRect();
+ const x=a.left+a.width/2-24, y=a.top+a.height/2-24;
+ const dot=document.createElement('span');
+ dot.className='fly';dot.textContent='+1';dot.style.left=x+'px';dot.style.top=y+'px';dot.setAttribute('aria-hidden','true');document.body.append(dot);
+ const frames=Array.from({length:31},(_,i)=>{
+  const t=i/30;
+  const dx=(z.left+z.width/2-24-x)*t+Math.sin(Math.PI*t)*(x>innerWidth/2?-48:48);
+  const dy=(z.top+z.height/2-24-y)*t-Math.sin(Math.PI*t)*Math.min(148,y*.55);
+  return {transform:'translate('+dx+'px,'+dy+'px) scale('+(1+.2*Math.sin(t*Math.PI)-.67*t*t)+')'}
+ });
+ const anim=dot.animate(frames,{duration:590,easing:'cubic-bezier(.25,.55,.45,1)'});
+ anim.oncancel=()=>dot.remove();
+ anim.onfinish=()=>{
+  dot.remove();
+  $('.cartEmoji').animate([{transform:'scale(1)'},{transform:'scale(1.3) rotate(-13deg)'},{transform:'scale(1)'}],320);
+  $('#count').animate([{transform:'scale(1)'},{transform:'scale(1.32)'},{transform:'scale(1)'}],300)
+ }
+}
+function remove(id){cart.delete(id);custom.delete(id);update()}
+$('#items').onclick=e=>{
+ const b=e.target.closest('.add');if(!b)return;
+ const id=+b.dataset.add;
+ if(cart.has(id)){remove(id);$('.sr').textContent='Убрали из корзины — '+title(id)}
+ else{cart.add(id);fly(b);update();$('.sr').textContent='В корзине — '+label(id)}
+};
+$('.order').onclick=e=>{const el=e.target.closest('[data-remove]');if(el)remove(+el.dataset.remove)};
+document.addEventListener('click',e=>{
+ const t=e.target.closest('[data-time]');if(!t)return;
+ editing=+t.dataset.time;
+ $('#duration p').textContent=title(editing);
+ $('.times').innerHTML=times.map((s,i)=>'<button aria-pressed="'+(s===timeOf(editing))+'" data-index="'+i+'">'+s+'</button>').join('');
+ $('#duration').showModal();
+});
+$('.times').onclick=e=>{
+ const b=e.target.closest('[data-index]');if(!b)return;
+ lengths[editing]=+b.dataset.index;
+ $('#duration').close();render();
+ const target=$(basket.open?'.entry [data-time="'+editing+'"]':'.card [data-time="'+editing+'"]');
+ target?.focus({preventScroll:true})
+};
+$$('.tabs button').forEach((b,i)=>b.onclick=()=>{category=i;search.value='';render()});
+search.oninput=()=>{category=0;render()};
+$('.new').onclick=()=>{$('#variant input').value=search.value.trim();$('#variant').showModal();$('#variant input').focus()};
+let nextId=100;
+$('#variant form').onsubmit=e=>{
+ e.preventDefault();const name=$('#variant input').value.trim();if(!name)return;
+ const id=nextId++;custom.set(id,name);cart.add(id);$('#variant').close();search.value='';category=0;render();basket.showModal()
+};
+$('.cart').onclick=()=>{basket.showModal();$('.body').scrollTop=0};
+$('.clear').onclick=()=>{cart.clear();custom.clear();update()};
+$('.back').onclick=()=>{basket.close();category=0;search.value='';render();$('#catalog').scrollIntoView()};
+date.oninput=note.oninput=draft;
+$$('.bottom a').forEach(a=>a.onclick=e=>{if(!date.reportValidity())e.preventDefault()});
+$('.copy').onclick=async()=>{try{await navigator.clipboard.writeText($('#message').textContent);$('.copy').textContent='Скопировано'}catch{
+ const r=document.createRange();r.selectNodeContents($('#message'));getSelection().removeAllRanges();getSelection().addRange(r);$('.copy').textContent='Текст выделен для копирования'
+}};
+const order=[4,0,3,5,1,2];
+$('.gallery').innerHTML=order.map(i=>'<button><img loading="lazy" src="'+photos[i]+'" alt="'+titles[i]+'"></button>').join('');
+function display(index){
+ photoIndex=(index+6)%6;
+ const p=order[photoIndex];
+ $('#view img').src=photos[p];$('#view img').alt=titles[p];$('#view a').href='https://www.instagram.com/p/'+posts[p]+'/';
+}
+$$('.gallery button').forEach((b,i)=>b.onclick=()=>{display(i);view.showModal()});
+$('.prev').onclick=()=>display(photoIndex-1);$('.next').onclick=()=>display(photoIndex+1);
+view.onkeydown=e=>{if(e.key==='ArrowRight')display(photoIndex+1);if(e.key==='ArrowLeft')display(photoIndex-1)};
+$$('dialog').forEach(d=>{
+ d.querySelector('.close').onclick=()=>d.close();
+ d.onclick=e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}}
+});
+render();
